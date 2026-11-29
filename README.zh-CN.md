@@ -12,23 +12,37 @@
 | --- | --- | --- |
 | <a href="Deep-color-captcha.webp"><img src="Deep-color-captcha.webp" alt="深色模式下的交互式质询" width="260"></a> | <a href="Deep-color-javascript5s.jpg"><img src="Deep-color-javascript5s.jpg" alt="深色模式下的 JS 非交互式质询" width="260"></a> | <a href="Light-color-waf_block.webp"><img src="Light-color-waf_block.webp" alt="浅色模式下的 WAF 拦截页面" width="260"></a> |
 
-## 功能亮点
-
-- **中英日三语自适应。** 按浏览器的首选语言顺序匹配简体中文、英文或日文。没有匹配的语言时，默认显示英文。
-- **深浅色自动适配。** 页面加载时根据访客的配色偏好选择浅色或深色主题。
-- **动画与操作反馈。** 页面过渡和状态动画让访客更容易辨认当前状态，并根据访客的「减少动态效果」偏好减弱动效。
-- **默认遮罩访客 IP。** 单击或用键盘操作可显示完整 IP，再操作一次可恢复遮罩，减少分享截图时意外暴露完整 IP 的可能。
-- **一键复制 Ray ID。** 访客可以复制本次请求的 Cloudflare Ray ID 并附在问题反馈中，管理员可用它在安全事件中查找对应请求。 [Cloudflare Ray ID](https://developers.cloudflare.com/fundamentals/reference/cloudflare-ray-id/#security-events)
-- **按需展开技术详情。** 5XX 和 1XXX 模板将 Cloudflare 的诊断信息放在可展开区域，禁用 JavaScript 时也能查看。
-
 ## 快速开始
 
-1. Fork 仓库，或通过 GitHub 的 **Code → Download ZIP** 下载并解压。在 `v4/` 中把邮箱、页脚署名和链接换成自己的信息，见[个性化设置](#个性化设置)。
-2. 把 `v4/` 部署到可公开访问的静态站点。使用 Cloudflare Pages **直接上传（Direct Upload）** 时，新建一个上传目录，将整个 `v4` 文件夹放进去，再上传这个父目录。这样部署后的路径仍以 `/v4/` 开头。用浏览器确认模板地址能公开打开，并显示对应页面。 [Cloudflare Pages 直接上传](https://developers.cloudflare.com/pages/get-started/direct-upload/)
-3. 在 Cloudflare 控制台打开**错误页面（Error Pages）**。单个域名的配置在对应站点下，跨域名的配置在账户设置下。按下表找到对应项，选择 **⋯ → 编辑 → 自定义页面**，填入完整的模板 URL 并确认。使用 Pages 时，示例地址是 `https://your-project.pages.dev/v4/waf_block`。Pages 默认会将 `.html` 地址重定向到无扩展名地址。 [配置错误页面](https://developers.cloudflare.com/rules/custom-errors/edit-error-pages/) · [Pages 路由规则](https://developers.cloudflare.com/pages/configuration/serving-pages/#route-matching)
-4. 在自己的测试域名用浏览器触发相应的错误或质询，确认拦截提示、诊断信息和验证控件符合预期。更新 HTML 后，回到控制台对改过的项目选择**重新抓取自定义页面**，同一 URL 也需要重新抓取。 [重新抓取模板](https://developers.cloudflare.com/rules/custom-errors/edit-error-pages/#fetch-custom-error-page-again)
+**下载或 Fork → 修改信息 → 发布页面 → 在 Cloudflare 抓取**
 
-Cloudflare **Error Pages** 需要支持该功能的付费套餐，并且被保护域名的 DNS 记录需经 Cloudflare 代理。同一类型的站点级配置优先于账户级配置。 [套餐与生效范围](https://developers.cloudflare.com/rules/custom-errors/#availability)
+> [!NOTE]
+> 自定义错误页面需要支持该功能的 Cloudflare 付费套餐。要应用错误页的域名也需要开启 Cloudflare 代理。 [套餐说明](https://developers.cloudflare.com/rules/custom-errors/#availability)
+
+### 1. 获取模板
+
+Fork 本仓库，或在 GitHub 点击 **Code → Download ZIP** 下载并解压。模板都在 `v4/` 目录。
+
+### 2. 换成自己的联系方式和链接
+
+只修改你要用的模板。把显示的邮箱和 `mailto:` 邮件链接都换成自己的，更新页面里指向站点的链接，再修改页脚的署名和网址。 [个性化设置](#个性化设置)
+
+### 3. 发布 HTML 页面
+
+把修改后的模板发布到可公开访问的静态站点。如果用 Cloudflare Pages 直接上传，把整个 `v4` 文件夹放进一个新的上传目录，再上传这个父目录，发布后的地址就会保留 `/v4/` 前缀。发布后，先用浏览器打开一个模板地址，确认页面能正常显示。 [Cloudflare Pages 直接上传](https://developers.cloudflare.com/pages/get-started/direct-upload/)
+
+### 4. 在 Cloudflare 控制台填写地址
+
+1. 打开 **错误页面（Error Pages）**。只给一个域名设置时，进入对应站点。如果要为账户里的域名统一设置，进入账户设置。同类型的站点级配置优先生效。
+2. 按[模板对应关系](#模板对应关系)找到要替换的页面类型，选择 **⋯ → 编辑 → 自定义页面**，粘贴你发布的完整地址并确认。例如，Pages 上的 WAF 阻止页地址可以是 `https://your-project.pages.dev/v4/waf_block`。
+3. 确认这一行显示「自定义」并出现「上次提取时间」，再用自己的测试域名验证实际效果。 [Cloudflare 错误页面配置说明](https://developers.cloudflare.com/rules/custom-errors/edit-error-pages/)
+
+[![Cloudflare 账户级错误页面设置，显示各模板的发布地址和上次提取时间](Setting-Reference.webp)](Setting-Reference.webp)
+
+*上图是账户级配置示例。**显示（Show）** 一栏是发布后的模板地址，**上次提取时间（Last fetched）** 是 Cloudflare 保存模板的时间。*
+
+> [!IMPORTANT]
+> 模板改好并重新发布后，回到对应行选择 **⋯ → 重新抓取自定义页面**。即使模板地址没变，也要重新抓取。 [Cloudflare 重新抓取说明](https://developers.cloudflare.com/rules/custom-errors/edit-error-pages/#fetch-custom-error-page-again)
 
 ## 模板对应关系
 
@@ -45,6 +59,15 @@ Cloudflare **Error Pages** 需要支持该功能的付费套餐，并且被保�
 | 速率限制阻止 | Rate limiting block | [429_errors.html](v4/429_errors.html) |
 
 按你的控制台实际显示的页面类型绑定即可。 [Cloudflare 页面类型](https://developers.cloudflare.com/rules/custom-errors/reference/error-page-types/)
+
+## 功能亮点
+
+- **中英日三语自适应。** 按浏览器的首选语言顺序匹配简体中文、英文或日文。没有匹配的语言时，默认显示英文。
+- **深浅色自动适配。** 页面加载时根据访客的配色偏好选择浅色或深色主题。
+- **动画与操作反馈。** 页面过渡和状态动画让访客更容易辨认当前状态，并根据访客的「减少动态效果」偏好减弱动效。
+- **默认遮罩访客 IP。** 单击或用键盘操作可显示完整 IP，再操作一次可恢复遮罩，减少分享截图时意外暴露完整 IP 的可能。
+- **一键复制 Ray ID。** 访客可以复制本次请求的 Cloudflare Ray ID 并附在问题反馈中，管理员可用它在安全事件中查找对应请求。 [Cloudflare Ray ID](https://developers.cloudflare.com/fundamentals/reference/cloudflare-ray-id/#security-events)
+- **按需展开技术详情。** 5XX 和 1XXX 模板将 Cloudflare 的诊断信息放在可展开区域，禁用 JavaScript 时也能查看。
 
 ## 个性化设置
 

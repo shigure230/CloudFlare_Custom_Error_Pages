@@ -12,23 +12,37 @@ Static HTML templates for Cloudflare **Error Pages**, including WAF blocks, rate
 | --- | --- | --- |
 | <a href="Deep-color-captcha.webp"><img src="Deep-color-captcha.webp" alt="Interactive challenge in dark mode" width="260"></a> | <a href="Deep-color-javascript5s.jpg"><img src="Deep-color-javascript5s.jpg" alt="Non-interactive JS challenge in dark mode" width="260"></a> | <a href="Light-color-waf_block.webp"><img src="Light-color-waf_block.webp" alt="WAF block in light mode" width="260"></a> |
 
-## Features
-
-- **Automatic language selection.** Pages use the first supported language in the browser's preference list. English, Japanese, and Simplified Chinese are supported, with English as the fallback.
-- **Light and dark themes.** Each page matches the visitor's color scheme preference when it loads.
-- **Animation and interaction feedback.** Page transitions and animated status indicators give visitors visual feedback. The templates reduce motion when the visitor requests it.
-- **IP masking by default.** Click the masked IP or activate it with the keyboard to reveal the full address. Activate it again to mask it, helping keep the full address out of shared screenshots.
-- **One-click Ray ID copying.** Visitors can copy the request's Cloudflare Ray ID for a support report, and site owners can use it to look up the request in Security Events. [Cloudflare Ray ID](https://developers.cloudflare.com/fundamentals/reference/cloudflare-ray-id/#security-events)
-- **Expandable error details.** The 5XX and 1XXX templates keep Cloudflare's technical details in a collapsible section that works even when JavaScript is disabled.
-
 ## Quick start
 
-1. Fork this repository or select **Code → Download ZIP** on GitHub and extract it. Replace the support email, footer credit, and link in `v4/` with your own details. See [Customization](#customization).
-2. Publish `v4/` to a publicly accessible static host. With Cloudflare Pages **Direct Upload**, create an upload directory, put the entire `v4` folder inside it, and upload the parent directory. This keeps the `/v4/` prefix in the published URLs. Open a template URL in a browser to confirm it serves the expected page. [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
-3. Open **Error Pages** in the Cloudflare dashboard. Use the zone settings for one domain or the account settings for multiple domains. For each relevant page type below, select **⋯ → Edit → Custom page**, enter its full URL, and confirm. A Pages URL looks like `https://your-project.pages.dev/v4/waf_block`. Pages redirects `.html` URLs to their extensionless equivalents by default. [Edit Error Pages](https://developers.cloudflare.com/rules/custom-errors/edit-error-pages/) · [Pages route matching](https://developers.cloudflare.com/pages/configuration/serving-pages/#route-matching)
-4. On a test domain you control, use a browser to verify the error message, diagnostics, or challenge widget. After publishing an update, use **Fetch custom page again** for each affected page type, even when the URL stays the same. [Fetch custom error pages again](https://developers.cloudflare.com/rules/custom-errors/edit-error-pages/#fetch-custom-error-page-again)
+**Download or fork → Customize → Publish → Fetch in Cloudflare**
 
-Error Pages require a supported paid Cloudflare plan and a proxied DNS record for the protected hostname. A zone-level Error Page takes precedence over the account-level page of the same type. [Availability and precedence](https://developers.cloudflare.com/rules/custom-errors/#availability)
+> [!NOTE]
+> Error Pages require a supported paid Cloudflare plan. The hostname you want to customize must be proxied through Cloudflare. [Cloudflare plan availability](https://developers.cloudflare.com/rules/custom-errors/#availability)
+
+### 1. Get the templates
+
+Fork this repository or select **Code → Download ZIP** on GitHub and extract it. The templates are in `v4/`.
+
+### 2. Add your own contact details and links
+
+Edit the templates you plan to use. Replace the support email in both the displayed text and the `mailto:` link, update any site-specific URLs, and change the footer name and link. [Customization guide](#customization)
+
+### 3. Publish the HTML
+
+Use any publicly accessible static host. With Cloudflare Pages Direct Upload, place the entire `v4` folder inside a new upload directory and upload that parent directory to keep the `/v4/` URL prefix. Open one of your published URLs in a browser to confirm it serves the right page. [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
+
+### 4. Set the URLs in Cloudflare
+
+1. Open **Error Pages** in the zone settings for one domain or in the account settings to apply the templates across the account. A zone-level page takes precedence over the account-level page of the same type.
+2. Find the page type in the [template mapping](#template-mapping). Select **⋯ → Edit → Custom page**, paste the full URL of your published template, and confirm. For example, the WAF block template on Pages could be `https://your-project.pages.dev/v4/waf_block`.
+3. Check that the row shows **Custom** and has a **Last fetched** timestamp. Then verify the result on a test hostname you control. [Cloudflare Error Pages setup](https://developers.cloudflare.com/rules/custom-errors/edit-error-pages/)
+
+[![Account-level Cloudflare Error Pages settings showing each template URL and its last fetch time](Setting-Reference.webp)](Setting-Reference.webp)
+
+*Account-level example. **Show** lists the published template URL, and **Last fetched** shows when Cloudflare copied it.*
+
+> [!IMPORTANT]
+> After publishing a change to a template, select **⋯ → Fetch custom page again** for the affected page type, even if its URL stays the same. [Cloudflare refetch instructions](https://developers.cloudflare.com/rules/custom-errors/edit-error-pages/#fetch-custom-error-page-again)
 
 ## Template mapping
 
@@ -45,6 +59,15 @@ Error Pages require a supported paid Cloudflare plan and a proxied DNS record fo
 | Rate limiting block | [429_errors.html](v4/429_errors.html) |
 
 Use the page types shown in your dashboard. [Cloudflare page types](https://developers.cloudflare.com/rules/custom-errors/reference/error-page-types/)
+
+## Features
+
+- **Automatic language selection.** Pages use the first supported language in the browser's preference list. English, Japanese, and Simplified Chinese are supported, with English as the fallback.
+- **Light and dark themes.** Each page matches the visitor's color scheme preference when it loads.
+- **Animation and interaction feedback.** Page transitions and animated status indicators give visitors visual feedback. The templates reduce motion when the visitor requests it.
+- **IP masking by default.** Click the masked IP or activate it with the keyboard to reveal the full address. Activate it again to mask it, helping keep the full address out of shared screenshots.
+- **One-click Ray ID copying.** Visitors can copy the request's Cloudflare Ray ID for a support report, and site owners can use it to look up the request in Security Events. [Cloudflare Ray ID](https://developers.cloudflare.com/fundamentals/reference/cloudflare-ray-id/#security-events)
+- **Expandable error details.** The 5XX and 1XXX templates keep Cloudflare's technical details in a collapsible section that works even when JavaScript is disabled.
 
 ## Customization
 
