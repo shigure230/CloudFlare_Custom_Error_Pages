@@ -9,15 +9,34 @@ const readPage = name => readFileSync(join(templates, name + '.html'), 'utf8');
 const inlineScripts = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 
 test('templates keep their edge tokens and ship without a runtime fetch', () => {
-  const challenges = ['captcha.html', 'ip_challenge.html', 'managed.html', 'javascript.html'];
+  const challengeTokens = {
+    'captcha.html': '::CF_WIDGET_BOX::',
+    'ip_challenge.html': '::CF_WIDGET_BOX::',
+    'managed.html': '::CF_WIDGET_BOX::',
+    'javascript.html': '::IM_UNDER_ATTACK_BOX::'
+  };
   for (const name of readdirSync(templates).filter(name => name.endsWith('.html'))) {
     const html = readFileSync(join(templates, name), 'utf8');
     assert.doesNotMatch(html, /fetch\s*\(|<script\b[^>]+\bsrc\s*=/, name);
     assert.equal([...html.matchAll(/::RAY_ID::/g)].length, 1, name);
     const body = html.split('<body>')[1];
-    assert.equal([...body.matchAll(/::CF_WIDGET_BOX::/g)].length, Number(challenges.includes(name)), name);
-    assert.doesNotMatch(html, /::(?:CAPTCHA_BOX|IM_UNDER_ATTACK_BOX)::/, name);
+    const expected = challengeTokens[name];
+    const actual = body.match(/::(?:CF_WIDGET_BOX|CAPTCHA_BOX|IM_UNDER_ATTACK_BOX)::/g) || [];
+    assert.deepEqual(actual, expected ? [expected] : [], name);
     for (const [, source] of inlineScripts(html)) new Script(source, { filename: name });
+  }
+});
+
+test('challenge pages show one set of prompts and one support link', () => {
+  const javascript = readPage('javascript');
+  assert.match(javascript, /<div style="display:none">::IM_UNDER_ATTACK_BOX::<\/div>/);
+  assert.match(javascript, /id="cf-spinner-allow-5-secs" data-i18n="desc"/);
+  assert.match(javascript, /id="cf-spinner-redirecting"[^>]*style="display:none"/);
+  for (const name of ['captcha', 'ip_challenge', 'managed']) {
+    const html = readPage(name);
+    const markup = html.split('<body>')[1].split('<script>')[0];
+    assert.doesNotMatch(markup, /data-i18n="desc"/, name);
+    assert.equal([...markup.matchAll(/href="mailto:/g)].length, 1, name);
   }
 });
 

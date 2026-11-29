@@ -62,7 +62,7 @@ node --test scripts/templates.test.cjs
 ## 预览与排查
 
 - 直接打开静态模板可以检查样式和文案。此时可能看见原始占位符，或看不到可用的验证控件。Cloudflare 在真实拦截、质询和错误响应中注入内容。
-- 每个质询模板在 `<body>` 内保留一次 `::CF_WIDGET_BOX::`。保留 5XX 和 1XXX 页面各自的错误详情占位符。质询模板不要添加 `<meta name="referrer">`。 [质询模板规范](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/additional-configuration/#custom-challenge-pages) · [错误占位符](https://developers.cloudflare.com/rules/custom-errors/reference/error-tokens/)
+- 每个质询模板在 `<body>` 内保留一次对应的占位符。非交互质询 `javascript.html` 使用 `::IM_UNDER_ATTACK_BOX::`，由模板显示自定义验证状态。其余质询模板使用 `::CF_WIDGET_BOX::`。保留 5XX 和 1XXX 页面各自的错误详情占位符。质询模板不要添加 `<meta name="referrer">`。 [质询模板规范](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/additional-configuration/#custom-challenge-pages) · [错误占位符](https://developers.cloudflare.com/rules/custom-errors/reference/error-tokens/)
 - 控制台抓取失败时，检查模板 URL 以及引用的资源能否公开访问。如果发布后仍显示旧版，检查上次抓取时间。如果触发了别的页面，检查站点级配置和是否有匹配的自定义响应规则。 [官方排查指南](https://developers.cloudflare.com/rules/custom-errors/troubleshooting/) · [错误页匹配顺序](https://developers.cloudflare.com/rules/custom-errors/#how-it-works)
 
 ## 演示截图
