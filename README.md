@@ -4,6 +4,14 @@
 
 Static HTML templates for Cloudflare **Error Pages**, including WAF blocks, rate limits, challenges, and 5XX and 1XXX errors. The HTML files in `v4/` are ready to deploy.
 
+## Screenshots and live demo
+
+[Try the interactive challenge at captcha.eqi.me](https://captcha.eqi.me/)
+
+| Interactive challenge · Dark | JS challenge (five-second check) · Dark | WAF block · Light |
+| --- | --- | --- |
+| <a href="Deep-color-captcha.webp"><img src="Deep-color-captcha.webp" alt="Interactive challenge in dark mode" width="260"></a> | <a href="Deep-color-javascript5s.jpg"><img src="Deep-color-javascript5s.jpg" alt="Non-interactive JS challenge in dark mode" width="260"></a> | <a href="Light-color-waf_block.webp"><img src="Light-color-waf_block.webp" alt="WAF block in light mode" width="260"></a> |
+
 ## Features
 
 - **Automatic language selection.** Pages use the first supported language in the browser's preference list. English, Japanese, and Simplified Chinese are supported, with English as the fallback.
@@ -64,12 +72,6 @@ Commit `scripts/footer.js` and the generated changes in `v4/*.html`. Each deploy
 - Open a static template to review its styling and text. Raw placeholders may appear and the challenge widget may be unavailable. Cloudflare fills those placeholders when it serves a real block, challenge, or error response.
 - Keep each challenge template's token once in the `<body>`. The non-interactive `javascript.html` uses `::IM_UNDER_ATTACK_BOX::` with its own visible status text. The other challenge templates use `::CF_WIDGET_BOX::`. Keep the respective error details tokens in the 5XX and 1XXX templates. Avoid adding `<meta name="referrer">` to challenge pages. [Challenge template requirements](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/additional-configuration/#custom-challenge-pages) · [Error tokens](https://developers.cloudflare.com/rules/custom-errors/reference/error-tokens/)
 - If Cloudflare cannot fetch the template, check that the URL and any linked assets are publicly reachable. If visitors still get the old page, check the last fetch time. If they get a different page, check for a zone-level override or a matching custom response rule. [Troubleshooting guide](https://developers.cloudflare.com/rules/custom-errors/troubleshooting/) · [Error page precedence](https://developers.cloudflare.com/rules/custom-errors/#how-it-works)
-
-## Screenshots
-
-![Interactive challenge example](captcha-demo.jpg)
-
-![Non-interactive challenge example](javascript-demo.jpg)
 
 ## License
 

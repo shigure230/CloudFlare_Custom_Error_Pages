@@ -4,6 +4,14 @@
 
 这是一套用于 Cloudflare **错误页面（Error Pages）** 的静态 HTML 模板，覆盖 WAF 拦截、限速、质询和 5XX / 1XXX 错误。`v4/` 里的 HTML 可以直接部署。
 
+## 效果展示与在线演示
+
+[打开 captcha.eqi.me 体验交互式质询](https://captcha.eqi.me/)
+
+| 交互式质询 · 深色模式 | JS 质询（五秒盾）· 深色模式 | WAF 拦截 · 浅色模式 |
+| --- | --- | --- |
+| <a href="Deep-color-captcha.webp"><img src="Deep-color-captcha.webp" alt="深色模式下的交互式质询" width="260"></a> | <a href="Deep-color-javascript5s.jpg"><img src="Deep-color-javascript5s.jpg" alt="深色模式下的 JS 非交互式质询" width="260"></a> | <a href="Light-color-waf_block.webp"><img src="Light-color-waf_block.webp" alt="浅色模式下的 WAF 拦截页面" width="260"></a> |
+
 ## 功能亮点
 
 - **中英日三语自适应。** 按浏览器的首选语言顺序匹配简体中文、英文或日文。没有匹配的语言时，默认显示英文。
@@ -64,12 +72,6 @@ node --test scripts/templates.test.cjs
 - 直接打开静态模板可以检查样式和文案。此时可能看见原始占位符，或看不到可用的验证控件。Cloudflare 在真实拦截、质询和错误响应中注入内容。
 - 每个质询模板在 `<body>` 内保留一次对应的占位符。非交互质询 `javascript.html` 使用 `::IM_UNDER_ATTACK_BOX::`，由模板显示自定义验证状态。其余质询模板使用 `::CF_WIDGET_BOX::`。保留 5XX 和 1XXX 页面各自的错误详情占位符。质询模板不要添加 `<meta name="referrer">`。 [质询模板规范](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/additional-configuration/#custom-challenge-pages) · [错误占位符](https://developers.cloudflare.com/rules/custom-errors/reference/error-tokens/)
 - 控制台抓取失败时，检查模板 URL 以及引用的资源能否公开访问。如果发布后仍显示旧版，检查上次抓取时间。如果触发了别的页面，检查站点级配置和是否有匹配的自定义响应规则。 [官方排查指南](https://developers.cloudflare.com/rules/custom-errors/troubleshooting/) · [错误页匹配顺序](https://developers.cloudflare.com/rules/custom-errors/#how-it-works)
-
-## 演示截图
-
-![交互式质询页面示例](captcha-demo.jpg)
-
-![非交互式质询页面示例](javascript-demo.jpg)
 
 ## 许可证
 
