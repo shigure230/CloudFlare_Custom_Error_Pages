@@ -2,7 +2,16 @@
 
 [English](README.md) · **简体中文**
 
-这是一套用于 Cloudflare **错误页面（Error Pages）** 的静态 HTML 模板，覆盖 WAF 拦截、限速、质询和 5XX / 1XXX 错误。页面根据浏览器语言选择中文、日文或英文，并支持浅色和深色模式。`v4/` 里的 HTML 可以直接部署。
+这是一套用于 Cloudflare **错误页面（Error Pages）** 的静态 HTML 模板，覆盖 WAF 拦截、限速、质询和 5XX / 1XXX 错误。`v4/` 里的 HTML 可以直接部署。
+
+## 功能亮点
+
+- **中英日三语自适应。** 按浏览器的首选语言顺序匹配简体中文、英文或日文。没有匹配的语言时，默认显示英文。
+- **深浅色自动适配。** 页面加载时根据访客的配色偏好选择浅色或深色主题。
+- **动画与操作反馈。** 页面过渡和状态动画让访客更容易辨认当前状态，并根据访客的「减少动态效果」偏好减弱动效。
+- **默认遮罩访客 IP。** 单击或用键盘操作可显示完整 IP，再操作一次可恢复遮罩，减少分享截图时意外暴露完整 IP 的可能。
+- **一键复制 Ray ID。** 访客可以复制本次请求的 Cloudflare Ray ID 并附在问题反馈中，管理员可用它在安全事件中查找对应请求。 [Cloudflare Ray ID](https://developers.cloudflare.com/fundamentals/reference/cloudflare-ray-id/#security-events)
+- **按需展开技术详情。** 5XX 和 1XXX 模板将 Cloudflare 的诊断信息放在可展开区域，禁用 JavaScript 时也能查看。
 
 ## 快速开始
 

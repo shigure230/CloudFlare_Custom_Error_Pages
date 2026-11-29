@@ -2,7 +2,16 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Static HTML templates for Cloudflare **Error Pages**, including WAF blocks, rate limits, challenges, and 5XX and 1XXX errors. The pages select Chinese, Japanese, or English from the visitor's browser preferences and support light and dark mode. The HTML files in `v4/` are ready to deploy.
+Static HTML templates for Cloudflare **Error Pages**, including WAF blocks, rate limits, challenges, and 5XX and 1XXX errors. The HTML files in `v4/` are ready to deploy.
+
+## Features
+
+- **Automatic language selection.** Pages use the first supported language in the browser's preference list. English, Japanese, and Simplified Chinese are supported, with English as the fallback.
+- **Light and dark themes.** Each page matches the visitor's color scheme preference when it loads.
+- **Animation and interaction feedback.** Page transitions and animated status indicators give visitors visual feedback. The templates reduce motion when the visitor requests it.
+- **IP masking by default.** Click the masked IP or activate it with the keyboard to reveal the full address. Activate it again to mask it, helping keep the full address out of shared screenshots.
+- **One-click Ray ID copying.** Visitors can copy the request's Cloudflare Ray ID for a support report, and site owners can use it to look up the request in Security Events. [Cloudflare Ray ID](https://developers.cloudflare.com/fundamentals/reference/cloudflare-ray-id/#security-events)
+- **Expandable error details.** The 5XX and 1XXX templates keep Cloudflare's technical details in a collapsible section that works even when JavaScript is disabled.
 
 ## Quick start
 
