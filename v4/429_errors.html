@@ -266,7 +266,7 @@
       <span class="arrow">&#8635;</span>
     </button>
 
-    <div class="meta" id="meta">
+    <div class="meta" id="meta" style="display:none">
       <span id="mi-ip"><span class="k" data-i18n="ip">Your IP</span><span class="v" id="m-ip">::CLIENT_IP::</span></span>
       <span id="mi-ray"><span class="k">Ray ID</span><span class="v" id="m-ray">::RAY_ID::</span></span>
       <span id="mi-geo"><span class="k" data-i18n="geo">Location</span><span class="v" id="m-geo">::GEO::</span></span>
@@ -324,49 +324,6 @@
   }
 
   apply(pickLang());
-
-  // ----- 底部 IP / Ray ID / 地区 -----
-  // 读取已被 Cloudflare 替换的 token 值（未替换则返回空）
-  function tokenVal(valId){
-    var v = (document.getElementById(valId).textContent || "").trim();
-    return (v && v.indexOf("::") === -1) ? v : "";
-  }
-  // 有值则填入并显示，无值则隐藏该项
-  function fillMeta(valId, itemId, val){
-    if(val){ document.getElementById(valId).textContent = val; return true; }
-    document.getElementById(itemId).style.display = "none";
-    return false;
-  }
-
-  var tIp  = tokenVal("m-ip");
-  var tRay = tokenVal("m-ray");
-  var tGeo = tokenVal("m-geo");
-  // 清掉未替换的原始 token 文字，避免短暂闪现 ::CLIENT_IP::
-  ["m-ip","m-ray","m-geo"].forEach(function(id){
-    if(!tokenVal(id)) document.getElementById(id).textContent = "";
-  });
-
-  function finishMeta(trace){
-    trace = trace || {};
-    var hasIp  = fillMeta("m-ip","mi-ip",   tIp  || trace.ip);
-    var hasRay = fillMeta("m-ray","mi-ray", tRay || trace.ray);
-    var hasGeo = fillMeta("m-geo","mi-geo", tGeo || trace.loc);
-    if(!(hasIp || hasRay || hasGeo)) document.getElementById("meta").style.display = "none";
-  }
-
-  // 通过 Cloudflare 边缘的 /cdn-cgi/trace 获取真实 IP / 地区（比 ::CLIENT_IP:: 可靠）
-  fetch("/cdn-cgi/trace", {cache:"no-store"})
-    .then(function(r){ return r.text(); })
-    .then(function(txt){
-      var d = {};
-      txt.trim().split("\n").forEach(function(line){
-        var i = line.indexOf("=");
-        if(i > 0) d[line.slice(0,i)] = line.slice(i+1);
-      });
-      finishMeta(d);
-    })
-    .catch(function(){ finishMeta(null); });
-
 </script>
 
 <style>
@@ -486,155 +443,116 @@
     }
   }
 </style>
+<!-- BEGIN GENERATED FOOTER -->
 <script>
 (function () {
   'use strict';
 
-  var LANG = (document.documentElement.lang || 'en').toLowerCase().slice(0, 2);
-  var T = {
-    en: { showIp: 'Click to show full IP', hideIp: 'Click to hide IP', copy: 'Copy Ray ID', copied: 'Copied' },
-    zh: { showIp: '点击显示完整 IP', hideIp: '点击隐藏 IP', copy: '复制 Ray ID', copied: '已复制' },
-    ja: { showIp: 'クリックでIPを表示', hideIp: 'クリックでIPを隠す', copy: 'Ray ID をコピー', copied: 'コピーしました' }
+  const meta = document.getElementById('meta');
+  const values = {};
+  for (const field of ['ip', 'ray', 'geo']) {
+    const item = document.getElementById('mi-' + field);
+    const element = document.getElementById('m-' + field);
+    const text = element.textContent.trim();
+    const value = /^::[A-Z_]+::$/.test(text) ? '' : text;
+    if (!value) item.style.display = 'none';
+    element.textContent = value;
+    values[field] = value;
+  }
+
+  const labels = {
+    en: { showIp: 'Show full IP', hideIp: 'Hide IP', copy: 'Copy Ray ID', copied: 'Copied' },
+    zh: { showIp: '显示完整 IP', hideIp: '隐藏 IP', copy: '复制 Ray ID', copied: '已复制' },
+    ja: { showIp: 'IP を表示', hideIp: 'IP を隠す', copy: 'Ray ID をコピー', copied: 'コピーしました' }
   };
-  T = T[LANG] || T.en;
+  const lang = document.documentElement.lang.toLowerCase().slice(0, 2);
+  const t = labels[lang] || labels.en;
 
-  /* ---------- 当前 IP：默认打码，点击展开 ---------- */
-  var ipEl = document.getElementById('m-ip');
-
-  function maskIp(ip) {
-    if (!ip) return '';
-    if (ip.indexOf(':') !== -1) {
-      var g = ip.split(':');
-      if (g.length > 2) return g.slice(0, g.length - 2).join(':') + ':xxxx:xxxx';
-      return ip;
+  if (values.ip) {
+    const ip = document.getElementById('m-ip');
+    const full = values.ip;
+    let masked;
+    if (full.includes(':')) {
+      const prefix = full.split(':').slice(0, -2).join(':').replace(/:+$/, '');
+      masked = prefix ? prefix + ':xxxx:xxxx' : 'xxxx:xxxx';
+    } else {
+      const prefix = full.match(/^\d{1,3}\.\d{1,3}(?=\.\d{1,3}\.\d{1,3}$)/);
+      masked = prefix ? prefix[0] + '.xxx.xxx' : 'xxx.xxx.xxx.xxx';
     }
-    var p = ip.split('.');
-    if (p.length === 4) return p[0] + '.' + p[1] + '.xxx.xxx';
-    return ip;
-  }
 
-  var fullIp = '';
-  var expanded = false;
-  var lastText = '';
-
-  function renderIp() {
-    if (!ipEl) return;
-    var text = fullIp ? (expanded ? fullIp : maskIp(fullIp)) : '';
-    ipEl.textContent = text;
-    lastText = text;
-  }
-
-  function setIp(value) {
-    fullIp = value || '';
-    expanded = false;
-    renderIp();
-  }
-
-  if (ipEl) {
-    ipEl.classList.add('ip-mask');
-    ipEl.setAttribute('role', 'button');
-    ipEl.setAttribute('tabindex', '0');
-    ipEl.setAttribute('title', T.showIp);
-
-    var toggleIp = function () {
-      if (!fullIp) return;
+    let expanded = false;
+    function renderIp() {
+      ip.textContent = expanded ? full : masked;
+      ip.title = expanded ? t.hideIp : t.showIp;
+    }
+    function toggleIp() {
       expanded = !expanded;
       renderIp();
-      ipEl.setAttribute('title', expanded ? T.hideIp : T.showIp);
-    };
+    }
 
-    ipEl.addEventListener('click', toggleIp);
-    ipEl.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
+    ip.classList.add('ip-mask');
+    ip.setAttribute('role', 'button');
+    ip.tabIndex = 0;
+    ip.addEventListener('click', toggleIp);
+    ip.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
         toggleIp();
       }
     });
+    renderIp();
+  }
 
-    var syncIp = function () {
-      if (!ipEl) return;
-      var v = (ipEl.textContent || '').trim();
-      if (!v) return;
-      if (v.indexOf('::') !== -1) {
-        if (v === lastText) return;
-        fullIp = '';
-        ipEl.textContent = '';
-        lastText = '';
-        return;
+  if (values.ray) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy-id';
+    button.setAttribute('aria-label', t.copy);
+    button.title = t.copy;
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<rect x="9" y="9" width="11" height="11" rx="2"></rect>' +
+      '<path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"></path>' +
+      '</svg><span class="copy-ok" aria-hidden="true">✓</span>';
+
+    function fallbackCopy() {
+      const input = document.createElement('textarea');
+      input.value = values.ray;
+      input.readOnly = true;
+      input.style.position = 'fixed';
+      input.style.top = '-1000px';
+      document.body.appendChild(input);
+      try {
+        input.select();
+        return document.execCommand('copy');
+      } catch (error) {
+        return false;
+      } finally {
+        input.remove();
       }
-      if (v === lastText) return;
-      if (v === fullIp) {
-        if (!expanded) renderIp();
-        return;
+    }
+
+    let resetCopy;
+    button.addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(values.ray);
+      } catch (error) {
+        if (!fallbackCopy()) return;
       }
-      setIp(v);
-    };
+      button.classList.add('copied');
+      button.title = t.copied;
+      clearTimeout(resetCopy);
+      resetCopy = setTimeout(function () {
+        button.classList.remove('copied');
+        button.title = t.copy;
+      }, 1400);
+    });
 
-    syncIp();
-
-    var meta = document.getElementById('meta');
-    if (meta && window.MutationObserver) {
-      new MutationObserver(syncIp).observe(meta, {
-        childList: true,
-        characterData: true,
-        subtree: true
-      });
-    }
+    document.getElementById('mi-ray').appendChild(button);
   }
 
-  /* ---------- Ray ID：一键复制 ---------- */
-  var rayItem = document.getElementById('mi-ray');
-  var rayEl = document.getElementById('m-ray');
-  if (!rayItem || !rayEl) return;
-
-  var btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'copy-id';
-  btn.setAttribute('aria-label', T.copy);
-  btn.title = T.copy;
-  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-    '<rect x="9" y="9" width="11" height="11" rx="2"></rect>' +
-    '<path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"></path>' +
-    '</svg><span class="copy-ok" aria-hidden="true">✓</span>';
-
-  function markCopied() {
-    btn.classList.add('copied');
-    btn.title = T.copied;
-    setTimeout(function () {
-      btn.classList.remove('copied');
-      btn.title = T.copy;
-    }, 1400);
-  }
-
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.top = '-1000px';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      markCopied();
-    } catch (e) {}
-    document.body.removeChild(ta);
-  }
-
-  btn.addEventListener('click', function () {
-    var v = (rayEl.textContent || '').trim();
-    if (!v || v.indexOf('::') !== -1) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(v).then(markCopied, function () {
-        fallbackCopy(v);
-      });
-    } else {
-      fallbackCopy(v);
-    }
-  });
-
-  rayItem.appendChild(btn);
+  if (values.ip || values.ray || values.geo) meta.style.display = '';
 })();
 </script>
+<!-- END GENERATED FOOTER -->
 </body>
 </html>

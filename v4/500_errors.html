@@ -251,6 +251,9 @@
   /* 点阵颜色按主题固定，避免被后定义的 :root 覆盖 */
   :root[data-theme="dark"]{ --dot:rgba(255,255,255,.10); }
   :root:not([data-theme="dark"]){ --dot:rgba(36,31,24,.11); }
+  .technical-details{margin:20px auto 0;max-width:100%;text-align:start;overflow-wrap:anywhere}
+  .technical-details summary{cursor:pointer;color:var(--muted)}
+  .technical-details #cfbox{margin-top:12px}
 </style>
 </head>
 <body>
@@ -259,45 +262,52 @@
     <span class="tag" data-i18n="tag">SERVER</span>
     <div class="num" id="num" data-code="5XX" aria-hidden="true">5<span>X</span>X</div>
     <h1 data-i18n="title">Server error</h1>
-    <p class="desc" id="desc" data-i18n="desc">The server is temporarily unable to handle this request. Please try again in a moment.</p>
+    <p class="desc" id="desc" data-i18n="desc">The server could not handle this request.</p>
 
-    <button class="home" type="button" onclick="location.reload()">
+    <button class="home" id="retry" type="button" style="display:none" onclick="location.reload()">
       <span data-i18n="retry">Try again</span>
       <span class="arrow">&#8635;</span>
     </button>
 
     <div class="meta" id="meta" style="display:none">
-      <span id="mi-ip"><span class="k" data-i18n="ip">Your IP</span><span class="v" id="m-ip"></span></span>
-      <span id="mi-ray"><span class="k">Ray ID</span><span class="v" id="m-ray"></span></span>
-      <span id="mi-geo"><span class="k" data-i18n="geo">Location</span><span class="v" id="m-geo"></span></span>
+      <span id="mi-ip"><span class="k" data-i18n="ip">Your IP</span><span class="v" id="m-ip">::CLIENT_IP::</span></span>
+      <span id="mi-ray"><span class="k">Ray ID</span><span class="v" id="m-ray">::RAY_ID::</span></span>
+      <span id="mi-geo"><span class="k" data-i18n="geo">Location</span><span class="v" id="m-geo">::GEO::</span></span>
     </div>
 
     <p class="contact" data-i18n="contact">Still not working? Email <a href="mailto:admin@eqi.me">admin@eqi.me</a>.</p>
 
     <p class="credit">Hosted by <a href="https://me.shigure.io/" target="_blank" rel="noopener noreferrer">Shigure230</a></p>
+    <details class="technical-details">
+      <summary data-i18n="details">Technical details</summary>
+      <div id="cfbox">::CLOUDFLARE_ERROR_500S_BOX::</div>
+    </details>
   </main>
-
-  <!-- Required Cloudflare token. Hidden, but parsed by JS for the real values. -->
-  <div id="cfbox" style="display:none">::CLOUDFLARE_ERROR_500S_BOX::</div>
 
 <script>
   var i18n = {
     zh:{
       lang:"zh-CN", tag:"服务器", title:"服务器错误",
-      desc:"服务器暂时无法处理此请求，请稍后再试。",
+      desc:"服务器无法处理此请求。",
       retry:"重新加载", ip:"你的 IP", geo:"地区",
+      details:"技术详情",
+      tlsContact:'请联系站点管理员 <a href="mailto:admin@eqi.me">admin@eqi.me</a>，并附上页面上的 Ray ID（如有）。',
       contact:'仍无法访问？请联系 <a href="mailto:admin@eqi.me">admin@eqi.me</a>。'
     },
     ja:{
       lang:"ja", tag:"サーバー", title:"サーバーエラー",
-      desc:"サーバーが一時的にリクエストを処理できません。しばらくしてから再度お試しください。",
+      desc:"サーバーがリクエストを処理できませんでした。",
       retry:"再読み込み", ip:"あなたのIP", geo:"地域",
+      details:"技術情報",
+      tlsContact:'サイト管理者 <a href="mailto:admin@eqi.me">admin@eqi.me</a> にご連絡ください。Ray ID が表示されている場合は、併せてお知らせください。',
       contact:'解決しない場合は <a href="mailto:admin@eqi.me">admin@eqi.me</a> までご連絡ください。'
     },
     en:{
       lang:"en", tag:"SERVER", title:"Server error",
-      desc:"The server is temporarily unable to handle this request. Please try again in a moment.",
+      desc:"The server could not handle this request.",
       retry:"Try again", ip:"Your IP", geo:"Location",
+      details:"Technical details",
+      tlsContact:'Contact the site administrator at <a href="mailto:admin@eqi.me">admin@eqi.me</a> and include the Ray ID if it is shown.',
       contact:'Still not working? Email <a href="mailto:admin@eqi.me">admin@eqi.me</a>.'
     }
   };
@@ -309,19 +319,16 @@
     en:{520:"The origin returned an unknown error.",521:"The origin server refused the connection.",522:"The connection to the origin timed out.",523:"The origin is unreachable.",524:"The origin took too long to respond.",525:"The SSL handshake failed.",526:"The origin's SSL certificate is invalid."}
   };
 
-  var info = {}; // 解析出来的真实值
+  var box = document.getElementById("cfbox");
+  var message = box.textContent.trim();
+  if (/^::[A-Z0-9_]+::$/.test(message)) box.parentElement.hidden = true;
 
-  function parseCfBox(){
-    var box = document.getElementById("cfbox");
-    var txt = box ? (box.textContent || "") : "";
-    var out = {}, m;
-    if(m = txt.match(/Error reference number:\s*(\d{3})/i)) out.code = m[1];
-    else if(m = txt.match(/\b(5\d{2})\b/)) out.code = m[1];
-    if(m = txt.match(/Ray ID:\s*([a-z0-9]+)/i)) out.ray = m[1];
-    if(m = txt.match(/Your IP address:\s*([0-9a-fA-F:.]+)/i)) out.ip = m[1];
-    if(m = txt.match(/Cloudflare Location:\s*([^\n\r]+?)\s*$/im)) out.geo = m[1].trim();
-    return out;
-  }
+  // Only read a labeled error code. IP addresses and Ray IDs can contain similar digits.
+  var codeNode = box.querySelector(".cf-error-code, .error-code");
+  var codeMatch = (codeNode && codeNode.textContent.trim().match(/^(5\d{2})$/)) ||
+    message.match(/\bError\s*(?:reference\s+number|code)?\s*:?\s*(5\d{2})\b/i);
+  var errorCode = codeMatch ? codeMatch[1] : "";
+  var tlsError = errorCode === "525" || errorCode === "526";
 
   function setCode(code){
     var num = document.getElementById("num");
@@ -332,22 +339,6 @@
       html += (i===1) ? "<span>"+chars[i]+"</span>" : chars[i];
     }
     num.innerHTML = html;
-  }
-
-  function setVal(id, val){
-    var el = document.getElementById(id);
-    var item = document.getElementById("mi-" + id.split("-")[1]);
-    if(val){ el.textContent = val; }
-    else if(item){ item.style.display = "none"; }
-  }
-
-  function applyMeta(){
-    if(info.ip || info.ray || info.geo){
-      setVal("m-ip", info.ip);
-      setVal("m-ray", info.ray);
-      setVal("m-geo", info.geo);
-      document.getElementById("meta").style.display = "flex";
-    }
   }
 
   function pickLang(){
@@ -371,19 +362,18 @@
       if(!t[k]) return;
       if(k==="desc"){
         // 若已识别具体错误码，显示该码的本地化原因
-        if(info.code && reasons[lang][info.code]) el.textContent = reasons[lang][info.code];
+        if(errorCode && reasons[lang][errorCode]) el.textContent = reasons[lang][errorCode];
         else el.textContent = t.desc;
       } else if(k==="contact"){
-        el.innerHTML = t[k];
+        el.innerHTML = tlsError ? t.tlsContact : t.contact;
       } else {
         el.textContent = t[k];
       }
     });
   }
 
-  info = parseCfBox();
-  setCode(info.code);
-  applyMeta();
+  setCode(errorCode);
+  if (!tlsError) document.getElementById("retry").style.display = "";
   apply(pickLang());
 
 </script>
@@ -505,155 +495,116 @@
     }
   }
 </style>
+<!-- BEGIN GENERATED FOOTER -->
 <script>
 (function () {
   'use strict';
 
-  var LANG = (document.documentElement.lang || 'en').toLowerCase().slice(0, 2);
-  var T = {
-    en: { showIp: 'Click to show full IP', hideIp: 'Click to hide IP', copy: 'Copy Ray ID', copied: 'Copied' },
-    zh: { showIp: '点击显示完整 IP', hideIp: '点击隐藏 IP', copy: '复制 Ray ID', copied: '已复制' },
-    ja: { showIp: 'クリックでIPを表示', hideIp: 'クリックでIPを隠す', copy: 'Ray ID をコピー', copied: 'コピーしました' }
+  const meta = document.getElementById('meta');
+  const values = {};
+  for (const field of ['ip', 'ray', 'geo']) {
+    const item = document.getElementById('mi-' + field);
+    const element = document.getElementById('m-' + field);
+    const text = element.textContent.trim();
+    const value = /^::[A-Z_]+::$/.test(text) ? '' : text;
+    if (!value) item.style.display = 'none';
+    element.textContent = value;
+    values[field] = value;
+  }
+
+  const labels = {
+    en: { showIp: 'Show full IP', hideIp: 'Hide IP', copy: 'Copy Ray ID', copied: 'Copied' },
+    zh: { showIp: '显示完整 IP', hideIp: '隐藏 IP', copy: '复制 Ray ID', copied: '已复制' },
+    ja: { showIp: 'IP を表示', hideIp: 'IP を隠す', copy: 'Ray ID をコピー', copied: 'コピーしました' }
   };
-  T = T[LANG] || T.en;
+  const lang = document.documentElement.lang.toLowerCase().slice(0, 2);
+  const t = labels[lang] || labels.en;
 
-  /* ---------- 当前 IP：默认打码，点击展开 ---------- */
-  var ipEl = document.getElementById('m-ip');
-
-  function maskIp(ip) {
-    if (!ip) return '';
-    if (ip.indexOf(':') !== -1) {
-      var g = ip.split(':');
-      if (g.length > 2) return g.slice(0, g.length - 2).join(':') + ':xxxx:xxxx';
-      return ip;
+  if (values.ip) {
+    const ip = document.getElementById('m-ip');
+    const full = values.ip;
+    let masked;
+    if (full.includes(':')) {
+      const prefix = full.split(':').slice(0, -2).join(':').replace(/:+$/, '');
+      masked = prefix ? prefix + ':xxxx:xxxx' : 'xxxx:xxxx';
+    } else {
+      const prefix = full.match(/^\d{1,3}\.\d{1,3}(?=\.\d{1,3}\.\d{1,3}$)/);
+      masked = prefix ? prefix[0] + '.xxx.xxx' : 'xxx.xxx.xxx.xxx';
     }
-    var p = ip.split('.');
-    if (p.length === 4) return p[0] + '.' + p[1] + '.xxx.xxx';
-    return ip;
-  }
 
-  var fullIp = '';
-  var expanded = false;
-  var lastText = '';
-
-  function renderIp() {
-    if (!ipEl) return;
-    var text = fullIp ? (expanded ? fullIp : maskIp(fullIp)) : '';
-    ipEl.textContent = text;
-    lastText = text;
-  }
-
-  function setIp(value) {
-    fullIp = value || '';
-    expanded = false;
-    renderIp();
-  }
-
-  if (ipEl) {
-    ipEl.classList.add('ip-mask');
-    ipEl.setAttribute('role', 'button');
-    ipEl.setAttribute('tabindex', '0');
-    ipEl.setAttribute('title', T.showIp);
-
-    var toggleIp = function () {
-      if (!fullIp) return;
+    let expanded = false;
+    function renderIp() {
+      ip.textContent = expanded ? full : masked;
+      ip.title = expanded ? t.hideIp : t.showIp;
+    }
+    function toggleIp() {
       expanded = !expanded;
       renderIp();
-      ipEl.setAttribute('title', expanded ? T.hideIp : T.showIp);
-    };
+    }
 
-    ipEl.addEventListener('click', toggleIp);
-    ipEl.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
+    ip.classList.add('ip-mask');
+    ip.setAttribute('role', 'button');
+    ip.tabIndex = 0;
+    ip.addEventListener('click', toggleIp);
+    ip.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
         toggleIp();
       }
     });
+    renderIp();
+  }
 
-    var syncIp = function () {
-      if (!ipEl) return;
-      var v = (ipEl.textContent || '').trim();
-      if (!v) return;
-      if (v.indexOf('::') !== -1) {
-        if (v === lastText) return;
-        fullIp = '';
-        ipEl.textContent = '';
-        lastText = '';
-        return;
+  if (values.ray) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy-id';
+    button.setAttribute('aria-label', t.copy);
+    button.title = t.copy;
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<rect x="9" y="9" width="11" height="11" rx="2"></rect>' +
+      '<path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"></path>' +
+      '</svg><span class="copy-ok" aria-hidden="true">✓</span>';
+
+    function fallbackCopy() {
+      const input = document.createElement('textarea');
+      input.value = values.ray;
+      input.readOnly = true;
+      input.style.position = 'fixed';
+      input.style.top = '-1000px';
+      document.body.appendChild(input);
+      try {
+        input.select();
+        return document.execCommand('copy');
+      } catch (error) {
+        return false;
+      } finally {
+        input.remove();
       }
-      if (v === lastText) return;
-      if (v === fullIp) {
-        if (!expanded) renderIp();
-        return;
+    }
+
+    let resetCopy;
+    button.addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(values.ray);
+      } catch (error) {
+        if (!fallbackCopy()) return;
       }
-      setIp(v);
-    };
+      button.classList.add('copied');
+      button.title = t.copied;
+      clearTimeout(resetCopy);
+      resetCopy = setTimeout(function () {
+        button.classList.remove('copied');
+        button.title = t.copy;
+      }, 1400);
+    });
 
-    syncIp();
-
-    var meta = document.getElementById('meta');
-    if (meta && window.MutationObserver) {
-      new MutationObserver(syncIp).observe(meta, {
-        childList: true,
-        characterData: true,
-        subtree: true
-      });
-    }
+    document.getElementById('mi-ray').appendChild(button);
   }
 
-  /* ---------- Ray ID：一键复制 ---------- */
-  var rayItem = document.getElementById('mi-ray');
-  var rayEl = document.getElementById('m-ray');
-  if (!rayItem || !rayEl) return;
-
-  var btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'copy-id';
-  btn.setAttribute('aria-label', T.copy);
-  btn.title = T.copy;
-  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-    '<rect x="9" y="9" width="11" height="11" rx="2"></rect>' +
-    '<path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"></path>' +
-    '</svg><span class="copy-ok" aria-hidden="true">✓</span>';
-
-  function markCopied() {
-    btn.classList.add('copied');
-    btn.title = T.copied;
-    setTimeout(function () {
-      btn.classList.remove('copied');
-      btn.title = T.copy;
-    }, 1400);
-  }
-
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.top = '-1000px';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      markCopied();
-    } catch (e) {}
-    document.body.removeChild(ta);
-  }
-
-  btn.addEventListener('click', function () {
-    var v = (rayEl.textContent || '').trim();
-    if (!v || v.indexOf('::') !== -1) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(v).then(markCopied, function () {
-        fallbackCopy(v);
-      });
-    } else {
-      fallbackCopy(v);
-    }
-  });
-
-  rayItem.appendChild(btn);
+  if (values.ip || values.ray || values.geo) meta.style.display = '';
 })();
 </script>
+<!-- END GENERATED FOOTER -->
 </body>
 </html>
