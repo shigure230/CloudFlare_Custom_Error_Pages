@@ -1,8 +1,8 @@
 # Cloudflare Custom Error Pages
 
-这是一套用于 Cloudflare **错误页面（Error Pages）** 的静态 HTML 模板，覆盖 WAF 拦截、限速、质询和 5XX / 1XXX 错误。页面根据浏览器语言选择中文、日文或英文，并支持浅色和深色模式。`v4/` 里的 HTML 可以直接部署。
+**简体中文** · [English](README.en.md)
 
-[English quick start](#english-quick-start)
+这是一套用于 Cloudflare **错误页面（Error Pages）** 的静态 HTML 模板，覆盖 WAF 拦截、限速、质询和 5XX / 1XXX 错误。页面根据浏览器语言选择中文、日文或英文，并支持浅色和深色模式。`v4/` 里的 HTML 可以直接部署。
 
 ## 快速开始
 
@@ -62,13 +62,6 @@ node --test scripts/templates.test.cjs
 
 ![非交互式质询页面示例](javascript-demo.jpg)
 
-## English quick start
-
-1. Fork this repository or download the ZIP. Edit the templates in [v4/](v4/) and replace every occurrence of `admin@eqi.me`, including the visible text and the `mailto:` links. Find `class="credit"` to change the footer name `Shigure230` and the link `https://me.shigure.io/`. Update both the static copy and the `i18n` entries for any wording you change.
-2. Host the HTML at publicly reachable URLs. For Cloudflare Pages Direct Upload, place the entire `v4` folder inside your upload directory so the URLs keep the `/v4/` prefix. For example, open `https://your-project.pages.dev/v4/waf_block` to check the WAF template. [Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
-3. In Cloudflare **Error Pages**, edit the matching page type from the table above, select **Custom page**, and enter its URL. Your protected hostname must be proxied through Cloudflare and on a plan that supports Error Pages. Test on a domain you control. Whenever you update a template, select **Fetch custom page again** for the affected page type. [Cloudflare setup](https://developers.cloudflare.com/rules/custom-errors/edit-error-pages/)
-4. To change IP masking, Ray ID copying, or their labels, edit [scripts/footer.js](scripts/footer.js), then run `node scripts/sync-footer.cjs`. The HTML already includes the generated script. Keep the Cloudflare placeholders in place for the page types that use them. [Placeholder reference](https://developers.cloudflare.com/rules/custom-errors/reference/error-tokens/)
-
-## 许可证 / License
+## 许可证
 
 [GNU General Public License v3](LICENSE)
