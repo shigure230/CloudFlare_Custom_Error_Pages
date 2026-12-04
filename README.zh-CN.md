@@ -94,7 +94,7 @@ node --test scripts/templates.test.cjs
 
 - 直接打开静态模板可以检查样式和文案。此时可能看见原始占位符，或看不到可用的验证控件。Cloudflare 在真实拦截、质询和错误响应中注入内容。
 - v5 的脚本标签保留 `data-cfasync="false"`，让主题、翻译和诊断页脚脚本在错误响应中跳过 Cloudflare Rocket Loader 的改写。 [Rocket Loader 脚本排除说明](https://developers.cloudflare.com/speed/optimization/content/rocket-loader/ignore-javascripts/)
-- 每个质询模板在 `<body>` 内保留一次对应的占位符。v5 的四个质询页都使用 `::CF_WIDGET_BOX::`。非交互质询 `javascript.html` 保留自定义验证状态，并提供可见区域供 Cloudflare 注入内容。各类质询继续使用各自的 HTML 文件和地址。保留 5XX 和 1XXX 页面各自的错误详情占位符。质询模板不要添加 `<meta name="referrer">`。 [质询模板规范](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/additional-configuration/#custom-challenge-pages) · [错误占位符](https://developers.cloudflare.com/rules/custom-errors/reference/error-tokens/)
+- 每个质询模板在 `<body>` 内保留一次对应的占位符。v5 的四个质询页都使用 `::CF_WIDGET_BOX::`。非交互质询 `javascript.html` 显示 Cloudflare 注入的验证提示。各类质询继续使用各自的 HTML 文件和地址。保留 5XX 和 1XXX 页面各自的错误详情占位符。质询模板不要添加 `<meta name="referrer">`。 [质询模板规范](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/additional-configuration/#custom-challenge-pages) · [错误占位符](https://developers.cloudflare.com/rules/custom-errors/reference/error-tokens/)
 - 从 v4 切换时，在控制台填写对应的 v5 地址，先在测试域名确认效果再切换生产配置。
 - 控制台抓取失败时，检查模板 URL 以及引用的资源能否公开访问。如果发布后仍显示旧版，检查上次抓取时间。如果触发了别的页面，检查站点级配置和是否有匹配的自定义响应规则。 [官方排查指南](https://developers.cloudflare.com/rules/custom-errors/troubleshooting/) · [错误页匹配顺序](https://developers.cloudflare.com/rules/custom-errors/#how-it-works)
 

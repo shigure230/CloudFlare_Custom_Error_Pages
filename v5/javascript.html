@@ -109,13 +109,6 @@
     margin:0 0 12px;
     letter-spacing:.01em;
   }
-  p.desc{
-    font-size:14.5px;
-    line-height:1.7;
-    color:var(--muted);
-    max-width:440px;
-    margin:0 auto 20px;
-  }
   .cookie-warn{
     font-size:13px;
     color:var(--danger);
@@ -255,9 +248,6 @@
     <div class="spin-arc"></div>
   </div>
 
-  <h1 data-i18n="title">Checking your browser</h1>
-  <p class="desc" id="cf-spinner-allow-5-secs" data-i18n="desc">This process is automatic. Your browser will redirect to your requested content shortly.</p>
-  <p class="desc" id="cf-spinner-redirecting" data-i18n="redirecting" style="display:none">Redirecting…</p>
   <p class="cookie-warn" id="no-cookie-warning" data-i18n="cookie_warn" style="display:none">Please enable cookies and reload this page.</p>
 
   <div class="challenge-widget">
@@ -279,24 +269,18 @@
   var i18n = {
     zh:{
       lang:"zh-CN", tag:"安全检查", title:"正在验证您的浏览器",
-      desc:"此过程将自动完成，您的浏览器很快将重定向至所请求的内容。",
-      redirecting:"正在跳转……",
       cookie_warn:"请启用 Cookie 并刷新此页面。",
       ip:"你的 IP", geo:"地区",
       contact:'遇到问题？请联系 <a href="mailto:admin@eqi.me">admin@eqi.me</a>。'
     },
     ja:{
       lang:"ja", tag:"セキュリティチェック", title:"ブラウザを確認しています",
-      desc:"このプロセスは自動的に完了します。リクエストされたコンテンツにリダイレクトされます。",
-      redirecting:"リダイレクト中……",
       cookie_warn:"Cookie を有効にしてページを再読み込みしてください。",
       ip:"あなたのIP", geo:"地域",
       contact:'問題がある場合は <a href="mailto:admin@eqi.me">admin@eqi.me</a> までご連絡ください。'
     },
     en:{
       lang:"en", tag:"SECURITY CHECK", title:"Checking your browser",
-      desc:"This process is automatic. Your browser will redirect to your requested content shortly.",
-      redirecting:"Redirecting…",
       cookie_warn:"Please enable cookies and reload this page.",
       ip:"Your IP", geo:"Location",
       contact:'Think this is a mistake? Email <a href="mailto:admin@eqi.me">admin@eqi.me</a>.'

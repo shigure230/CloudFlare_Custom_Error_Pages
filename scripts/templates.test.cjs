@@ -40,12 +40,15 @@ test('templates keep their edge tokens and ship without a runtime fetch', () => 
 });
 
 test('challenge pages show one set of prompts and one support link', () => {
-  assert.match(readPage('javascript'), /<div style="display:none">::IM_UNDER_ATTACK_BOX::<\/div>/);
-  assert.match(readPage('javascript', 'v5'), /<div class="challenge-widget">\s*::CF_WIDGET_BOX::\s*<\/div>/);
+  const legacy = readPage('javascript');
+  assert.match(legacy, /<div style="display:none">::IM_UNDER_ATTACK_BOX::<\/div>/);
+  assert.match(legacy, /id="cf-spinner-allow-5-secs" data-i18n="desc"/);
+  const javascript = readPage('javascript', 'v5').split('<body>')[1].split(/<script\b/)[0];
+  assert.match(javascript, /<div class="challenge-widget">\s*::CF_WIDGET_BOX::\s*<\/div>/);
+  assert.doesNotMatch(javascript, /<h1\b|cf-spinner-|data-i18n="(?:desc|redirecting)"/);
+  assert.match(javascript, /id="no-cookie-warning"/);
+  assert.equal([...javascript.matchAll(/href="mailto:/g)].length, 1);
   for (const version of ['v4', 'v5']) {
-    const javascript = readPage('javascript', version);
-    assert.match(javascript, /id="cf-spinner-allow-5-secs" data-i18n="desc"/);
-    assert.match(javascript, /id="cf-spinner-redirecting"[^>]*style="display:none"/);
     for (const name of ['captcha', 'ip_challenge', 'managed']) {
       const html = readPage(name, version);
       const markup = html.split('<body>')[1].split(/<script\b/)[0];
