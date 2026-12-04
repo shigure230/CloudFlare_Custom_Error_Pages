@@ -1,15 +1,19 @@
 const { readFileSync, readdirSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-// Run from any directory. Cloudflare receives the HTML with no runtime JS dependency.
+// Run from any directory. The v5 HTML includes the footer CSS and JS.
 const check = process.argv.includes('--check');
-const templates = join(__dirname, '..', 'v4');
-const footer = readFileSync(join(__dirname, 'footer.js'), 'utf8').trimEnd();
+const templates = join(__dirname, '..', 'v5');
+const css = readFileSync(join(__dirname, 'footer.css'), 'utf8').trimEnd();
+const script = readFileSync(join(__dirname, 'footer.js'), 'utf8').trimEnd();
 const generated = /<!-- BEGIN GENERATED FOOTER -->\r?\n[\s\S]*?\r?\n<!-- END GENERATED FOOTER -->/g;
 const block = [
   '<!-- BEGIN GENERATED FOOTER -->',
+  '<style>',
+  css,
+  '</style>',
   '<script>',
-  footer,
+  script,
   '</script>',
   '<!-- END GENERATED FOOTER -->'
 ].join('\n');

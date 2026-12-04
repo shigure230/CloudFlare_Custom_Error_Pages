@@ -1,11 +1,12 @@
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const { readFileSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { Script } = require('node:vm');
 
-const templates = join(__dirname, '..', 'v4');
-const readPage = name => readFileSync(join(templates, name + '.html'), 'utf8');
+const templates = version => join(__dirname, '..', version);
+const readPage = (name, version = 'v4') => readFileSync(join(templates(version), name + '.html'), 'utf8');
 const inlineScripts = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 
 test('templates keep their edge tokens and ship without a runtime fetch', () => {
@@ -15,29 +16,48 @@ test('templates keep their edge tokens and ship without a runtime fetch', () => 
     'managed.html': '::CF_WIDGET_BOX::',
     'javascript.html': '::IM_UNDER_ATTACK_BOX::'
   };
-  for (const name of readdirSync(templates).filter(name => name.endsWith('.html'))) {
-    const html = readFileSync(join(templates, name), 'utf8');
-    assert.doesNotMatch(html, /fetch\s*\(|<script\b[^>]+\bsrc\s*=/, name);
-    assert.equal([...html.matchAll(/::RAY_ID::/g)].length, 1, name);
-    const body = html.split('<body>')[1];
-    const expected = challengeTokens[name];
-    const actual = body.match(/::(?:CF_WIDGET_BOX|CAPTCHA_BOX|IM_UNDER_ATTACK_BOX)::/g) || [];
-    assert.deepEqual(actual, expected ? [expected] : [], name);
-    for (const [, source] of inlineScripts(html)) new Script(source, { filename: name });
+  const filenames = readdirSync(templates('v4')).filter(name => name.endsWith('.html'));
+  for (const version of ['v4', 'v5']) {
+    assert.deepEqual(readdirSync(templates(version)).filter(name => name.endsWith('.html')), filenames);
+    for (const name of filenames) {
+      const path = join(templates(version), name);
+      const html = readFileSync(path, 'utf8');
+      assert.doesNotMatch(html, /fetch\s*\(|<script\b[^>]+\bsrc\s*=|<link\b[^>]+\brel=["']stylesheet["']/i, path);
+      assert.equal([...html.matchAll(/::RAY_ID::/g)].length, 1, path);
+      const expected = version === 'v5' && name === 'javascript.html'
+        ? '::CF_WIDGET_BOX::' : challengeTokens[name];
+      const actual = html.match(/::(?:CF_WIDGET_BOX|CAPTCHA_BOX|IM_UNDER_ATTACK_BOX)::/g) || [];
+      assert.deepEqual(actual, expected ? [expected] : [], path);
+      if (expected) assert.ok(html.split('<body>')[1].includes(expected), path);
+      for (const [, source] of inlineScripts(html)) new Script(source, { filename: path });
+    }
   }
 });
 
 test('challenge pages show one set of prompts and one support link', () => {
-  const javascript = readPage('javascript');
-  assert.match(javascript, /<div style="display:none">::IM_UNDER_ATTACK_BOX::<\/div>/);
-  assert.match(javascript, /id="cf-spinner-allow-5-secs" data-i18n="desc"/);
-  assert.match(javascript, /id="cf-spinner-redirecting"[^>]*style="display:none"/);
-  for (const name of ['captcha', 'ip_challenge', 'managed']) {
-    const html = readPage(name);
-    const markup = html.split('<body>')[1].split('<script>')[0];
-    assert.doesNotMatch(markup, /data-i18n="desc"/, name);
-    assert.equal([...markup.matchAll(/href="mailto:/g)].length, 1, name);
+  assert.match(readPage('javascript'), /<div style="display:none">::IM_UNDER_ATTACK_BOX::<\/div>/);
+  assert.match(readPage('javascript', 'v5'), /<div class="challenge-widget">\s*::CF_WIDGET_BOX::\s*<\/div>/);
+  for (const version of ['v4', 'v5']) {
+    const javascript = readPage('javascript', version);
+    assert.match(javascript, /id="cf-spinner-allow-5-secs" data-i18n="desc"/);
+    assert.match(javascript, /id="cf-spinner-redirecting"[^>]*style="display:none"/);
+    for (const name of ['captcha', 'ip_challenge', 'managed']) {
+      const html = readPage(name, version);
+      const markup = html.split('<body>')[1].split('<script>')[0];
+      assert.doesNotMatch(markup, /data-i18n="desc"/, name);
+      assert.equal([...markup.matchAll(/href="mailto:/g)].length, 1, name);
+    }
   }
+});
+
+test('v5 inlines the shared footer CSS and script in every template', () => {
+  const css = readFileSync(join(__dirname, 'footer.css'), 'utf8').trim();
+  for (const name of readdirSync(templates('v5')).filter(name => name.endsWith('.html'))) {
+    const html = readFileSync(join(templates('v5'), name), 'utf8').replace(/\r\n/g, '\n');
+    const generated = html.match(/<!-- BEGIN GENERATED FOOTER -->\n<style>([\s\S]*?)<\/style>\n<script>/);
+    assert.equal(generated?.[1].trim(), css.replace(/\r\n/g, '\n'), name);
+  }
+  execFileSync(process.execPath, [join(__dirname, 'sync-footer.cjs'), '--check']);
 });
 
 function element(textContent = '') {
@@ -95,14 +115,16 @@ test('the footer hides missing diagnostics, masks compressed IPv6 and copies the
 });
 
 test('5XX and 1XXX expose native details, and TLS errors show contact guidance', () => {
-  for (const [name, boxToken] of [['500_errors', '500'], ['1000_errors', '1000']]) {
-    assert.match(readPage(name), new RegExp(
-      '<details[^>]*>\\s*<summary[^>]*>Technical details</summary>\\s*' +
-      '<div id="cfbox">::CLOUDFLARE_ERROR_' + boxToken + 'S_BOX::</div>'
-    ));
+  for (const version of ['v4', 'v5']) {
+    for (const [name, boxToken] of [['500_errors', '500'], ['1000_errors', '1000']]) {
+      assert.match(readPage(name, version), new RegExp(
+        '<details[^>]*>\\s*<summary[^>]*>Technical details</summary>\\s*' +
+        '<div id="cfbox">::CLOUDFLARE_ERROR_' + boxToken + 'S_BOX::</div>'
+      ));
+    }
   }
 
-  const page = new Script(inlineScripts(readPage('500_errors'))[1][1]);
+  const page = new Script(inlineScripts(readPage('500_errors', 'v5'))[1][1]);
   for (const [message, code, canRetry] of [
     ['Error code 524', '524', true],
     ['Error reference number: 525', '525', false],

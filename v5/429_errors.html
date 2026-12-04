@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Too many requests</title>
+<style>
+  :root{
+    --bg:#1c1c1f;
+    --bg-2:#26262a;
+    --ink:#ded9d1;
+    --muted:#9b958c;
+    --accent:#ffa066;
+    --accent-soft:rgba(255,160,102,.15);
+    --danger:#ff5a4d;
+    --line:rgba(255,255,255,.09);
+    --dot:rgba(255,255,255,.10);
+    --mono:"IBM Plex Mono","SF Mono","JetBrains Mono","PingFang SC","Hiragino Sans","Hiragino Kaku Gothic ProN","Microsoft YaHei","Yu Gothic",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--mono);
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    overflow:hidden;
+    padding:32px 24px;
+    padding-top:max(32px,env(safe-area-inset-top));
+    padding-bottom:max(32px,env(safe-area-inset-bottom));
+  }
+  body::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image:radial-gradient(circle, var(--dot) 1px, transparent 1px);
+    background-size:22px 22px;
+    background-position:11px 11px;
+    mask-image:radial-gradient(circle at 50% 34%,#000 0%,rgba(0,0,0,.35) 55%,transparent 80%);
+    -webkit-mask-image:radial-gradient(circle at 50% 34%,#000 0%,rgba(0,0,0,.35) 55%,transparent 80%);
+  }
+  body::after{
+    content:"";
+    position:absolute;
+    width:680px;height:680px;
+    top:-180px;left:50%;
+    transform:translateX(-50%);
+    background:radial-gradient(circle,var(--accent-soft) 0%,transparent 65%);
+    pointer-events:none;
+  }
+
+  .wrap{
+    position:relative;
+    z-index:2;
+    text-align:center;
+    max-width:560px;
+    animation:rise .8s cubic-bezier(.2,.7,.2,1) both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+  .tag{
+    display:inline-block;
+    font-size:12px;
+    letter-spacing:.32em;
+    text-transform:uppercase;
+    color:var(--accent);
+    border:1px solid var(--accent-soft);
+    background:var(--accent-soft);
+    padding:6px 14px;
+    border-radius:999px;
+    margin-bottom:28px;
+  }
+
+  .num{
+    font-size:clamp(90px,24vw,200px);
+    font-weight:700;
+    line-height:.9;
+    letter-spacing:.02em;
+    position:relative;
+    display:inline-block;
+    color:var(--ink);
+    text-shadow:0 0 40px rgba(255,138,61,.25);
+  }
+  .num span{color:var(--accent)}
+  .num::before,.num::after{
+    content:attr(data-code);
+    position:absolute;
+    inset:0;
+    opacity:.55;
+  }
+  .num::before{color:#3dd7ff;animation:g1 4s infinite steps(2)}
+  .num::after{color:var(--accent);animation:g2 5.5s infinite steps(2)}
+  @keyframes g1{0%,92%,100%{transform:none;opacity:0}93%{transform:translate(-3px,1px);opacity:.4}96%{transform:translate(2px,-1px);opacity:.4}}
+  @keyframes g2{0%,90%,100%{transform:none;opacity:0}91%{transform:translate(2px,-2px);opacity:.35}97%{transform:translate(-2px,2px);opacity:.35}}
+
+  h1{
+    font-size:clamp(20px,4.6vw,26px);
+    font-weight:700;
+    margin:24px 0 12px;
+    letter-spacing:.01em;
+  }
+  p.desc{
+    font-size:14.5px;
+    line-height:1.7;
+    color:var(--muted);
+    max-width:460px;
+    margin:0 auto 34px;
+  }
+
+  .home{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    text-decoration:none;
+    color:var(--bg);
+    background:var(--accent);
+    font-family:var(--mono);
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:.02em;
+    padding:13px 26px;
+    border:0;
+    border-radius:10px;
+    cursor:pointer;
+    transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+    box-shadow:0 8px 30px rgba(255,138,61,.28);
+  }
+  .home:hover{transform:translateY(-2px);box-shadow:0 12px 38px rgba(255,138,61,.4);background:#ffa15e}
+  .home .arrow{transition:transform .5s ease;display:inline-block}
+  .home:hover .arrow{transform:rotate(180deg)}
+
+  .meta{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:10px 26px;
+    font-size:12.5px;
+    color:var(--muted);
+    border-top:1px solid var(--line);
+    padding-top:24px;
+    margin-top:38px;
+    margin-bottom:8px;
+  }
+  .meta .k{color:rgba(255,255,255,.35);margin-right:7px;letter-spacing:.04em}
+  .meta .v{color:var(--ink)}
+
+  .contact{
+    margin-top:22px;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .contact a{color:var(--accent);text-decoration:none}
+  .contact a:hover{text-decoration:underline}
+
+  @media (max-width:480px){
+  }
+</style>
+<meta name="theme-color" content="#f4efe5">
+<script>
+(function () {
+  var theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.style.colorScheme = theme;
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#f4efe5' : '#1c1c1f');
+})();
+</script>
+<style id="hefan-theme">
+  /* Light palette — variant A (paper). Dark keeps the original Cloudflare look. */
+  :root{
+    --bg:#f4efe5;
+    --bg-2:#fffdf7;
+    --ink:#241f18;
+    --muted:#6c6357;
+    --accent:#b8480c;
+    --accent-hover:#963a07;
+    --accent-soft:rgba(184,72,12,.12);
+    --on-accent:#fffaf2;
+    --danger:#b3261e;
+    --line:rgba(36,31,24,.10);
+    --dot:rgba(36,31,24,.11);
+    --faint:rgba(36,31,24,.38);
+    --glow:rgba(184,72,12,.16);
+    --shadow:rgba(70,45,20,.16);
+    --glitch:#0e7490;
+    --shield-glow:rgba(156,68,7,.18);
+  }
+  :root[data-theme="dark"]{
+    --bg:#1c1c1f;
+    --bg-2:#26262a;
+    --ink:#ded9d1;
+    --muted:#9b958c;
+    --accent:#ffa066;
+    --accent-hover:#ffb488;
+    --accent-soft:rgba(255,160,102,.15);
+    --on-accent:#15161a;
+    --danger:#ff5a4d;
+    --line:rgba(255,255,255,.09);
+    --faint:rgba(255,255,255,.40);
+    --glow:rgba(255,160,102,.18);
+    --shadow:rgba(0,0,0,.45);
+    --glitch:#3dd7ff;
+    --shield-glow:rgba(255,160,102,.28);
+  }
+
+  html{overflow-x:hidden;background-color:var(--bg)}
+  body{overflow-y:auto;overflow-x:hidden}
+  /* iOS: keep the top edge flat so the status bar / theme-color matches the body */
+  body::after{top:0}
+  .wrap{margin:auto 0}
+
+  /* Keep the status tag above the code, not inline next to it. */
+  .tag{display:block;width:fit-content;margin:0 auto 28px}
+
+  .num{text-shadow:0 0 40px var(--glow)}
+  .num::before{color:var(--glitch)}
+  .home{color:var(--on-accent);background:var(--accent);box-shadow:0 8px 30px var(--shadow)}
+  .home:hover{background:var(--accent-hover);box-shadow:0 12px 38px var(--shadow)}
+  .meta .k{color:var(--faint)}
+
+
+
+  /* Variant A decorations — light only */
+  :root:not([data-theme="dark"]) body::before{background-size:22px 22px}
+  :root:not([data-theme="dark"]) .tag{
+    border-style:dashed;
+    border-radius:4px;
+    letter-spacing:.24em;
+  }
+  :root:not([data-theme="dark"]) .num{text-shadow:0 2px 0 #fff}
+  :root:not([data-theme="dark"]) .home{
+    border-radius:4px;
+    box-shadow:4px 4px 0 var(--ink);
+  }
+  :root:not([data-theme="dark"]) .home:hover{
+    transform:translate(-1px,-3px);
+    box-shadow:6px 7px 0 var(--ink);
+  }
+  :root:not([data-theme="dark"]) .meta{border-top-style:dashed}
+
+  @media (prefers-reduced-motion:reduce){
+    .wrap{animation:none}
+    .num::before,.num::after{animation:none}
+    *{transition:none !important}
+  }
+
+  /* 点阵颜色按主题固定，避免被后定义的 :root 覆盖 */
+  :root[data-theme="dark"]{ --dot:rgba(255,255,255,.10); }
+  :root:not([data-theme="dark"]){ --dot:rgba(36,31,24,.11); }
+</style>
+</head>
+<body>
+
+  <main class="wrap">
+    <span class="tag" data-i18n="tag">RATE LIMIT</span>
+    <div class="num" data-code="429" aria-hidden="true">4<span>2</span>9</div>
+    <h1 data-i18n="title">Too many requests</h1>
+    <p class="desc" data-i18n="desc">You've made too many requests in a short time and have been temporarily rate-limited. Please wait a moment and try again.</p>
+
+    <button class="home" type="button" onclick="location.reload()">
+      <span data-i18n="retry">Try again later</span>
+      <span class="arrow">&#8635;</span>
+    </button>
+
+    <div class="meta" id="meta" style="display:none">
+      <span id="mi-ip"><span class="k" data-i18n="ip">Your IP</span><span class="v" id="m-ip">::CLIENT_IP::</span></span>
+      <span id="mi-ray"><span class="k">Ray ID</span><span class="v" id="m-ray">::RAY_ID::</span></span>
+      <span id="mi-geo"><span class="k" data-i18n="geo">Location</span><span class="v" id="m-geo">::GEO::</span></span>
+    </div>
+
+    <p class="contact" data-i18n="contact">Think this is a mistake? Email <a href="mailto:admin@eqi.me">admin@eqi.me</a>.</p>
+
+    <p class="credit">Hosted by <a href="https://me.shigure.io/" target="_blank" rel="noopener noreferrer">Shigure230</a></p>
+  </main>
+
+<script>
+  var i18n = {
+    zh:{
+      lang:"zh-CN", tag:"速率限制", title:"请求过于频繁",
+      desc:"你在短时间内的请求过多，已被临时限速。请稍等片刻后再试。",
+      retry:"稍后重试", ip:"你的 IP", geo:"地区",
+      contact:'认为这是误判？请联系 <a href="mailto:admin@eqi.me">admin@eqi.me</a>。'
+    },
+    ja:{
+      lang:"ja", tag:"レート制限", title:"リクエストが多すぎます",
+      desc:"短時間に多くのリクエストが送信されたため、一時的にレート制限がかかっています。しばらく待ってから再度お試しください。",
+      retry:"後でもう一度試す", ip:"あなたのIP", geo:"地域",
+      contact:'誤りだと思われる場合は <a href="mailto:admin@eqi.me">admin@eqi.me</a> までご連絡ください。'
+    },
+    en:{
+      lang:"en", tag:"RATE LIMIT", title:"Too many requests",
+      desc:"You've made too many requests in a short time and have been temporarily rate-limited. Please wait a moment and try again.",
+      retry:"Try again later", ip:"Your IP", geo:"Location",
+      contact:'Think this is a mistake? Email <a href="mailto:admin@eqi.me">admin@eqi.me</a>.'
+    }
+  };
+
+  function pickLang(){
+    var list = navigator.languages && navigator.languages.length
+      ? navigator.languages : [navigator.language || "en"];
+    for(var i=0;i<list.length;i++){
+      var code = (list[i]||"").toLowerCase();
+      if(code.indexOf("zh")===0) return "zh";
+      if(code.indexOf("ja")===0) return "ja";
+      if(code.indexOf("en")===0) return "en";
+    }
+    return "en"; // 非中日英默认英文
+  }
+
+  function apply(lang){
+    var t = i18n[lang] || i18n.en;
+    document.documentElement.lang = t.lang;
+    document.title = t.title;
+    document.querySelectorAll("[data-i18n]").forEach(function(el){
+      var k = el.getAttribute("data-i18n");
+      if(!t[k]) return;
+      if(k==="contact") el.innerHTML = t[k]; // 含 mailto 链接
+      else el.textContent = t[k];
+    });
+  }
+
+  apply(pickLang());
+</script>
+
+<!-- BEGIN GENERATED FOOTER -->
+<style>
+  /* ===== 底部信息：IP 打码 + Ray ID 一键复制 ===== */
+  .ip-mask{
+    cursor:pointer;
+    text-decoration:underline dotted;
+    text-decoration-color:var(--faint);
+    text-underline-offset:3px;
+  }
+  .ip-mask:hover{
+    color:var(--ink);
+    text-decoration-color:var(--accent);
+  }
+  .ip-mask:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:3px;
+    border-radius:3px;
+  }
+  /* 底部信息：窄屏两行分组（IP + 地区 / Ray ID） */
+  .meta{
+    align-items:center;
+  }
+  .meta > span{
+    display:inline-flex;
+    align-items:center;
+  }
+  @media (max-width:600px){
+    .meta{ gap:8px 18px; }
+    .meta > #mi-ip{ order:1; }
+    .meta > #mi-geo{ order:2; }
+    .meta > #mi-ray{ order:3; flex-basis:100%; justify-content:center; }
+  }
+
+  /* 页脚归属 */
+  .credit{
+    margin-top:20px;
+    text-align:center;
+    font-size:11.5px;
+    line-height:1.6;
+    color:var(--faint);
+    letter-spacing:.02em;
+  }
+  .credit a{
+    color:var(--accent);
+    text-decoration:none;
+    border-bottom:1px solid transparent;
+    transition:color .15s ease, border-color .15s ease;
+  }
+  .credit a:hover{
+    color:var(--accent-hover);
+    border-bottom-color:currentColor;
+  }
+  .copy-id{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:24px;
+    height:24px;
+    margin-left:7px;
+    padding:0;
+    background:transparent;
+    border:1px solid transparent;
+    border-radius:6px;
+    color:var(--muted);
+    cursor:pointer;
+    vertical-align:middle;
+    transition:color .15s ease,background .15s ease,border-color .15s ease;
+  }
+  .copy-id:hover{
+    color:var(--accent);
+    background:var(--accent-soft);
+    border-color:var(--line);
+  }
+  .copy-id:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+  .copy-id svg{
+    width:14px;
+    height:14px;
+    display:block;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:2;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .copy-id .copy-ok{
+    display:none;
+    font-size:13px;
+    line-height:1;
+  }
+  .copy-id.copied{
+    color:var(--accent);
+    background:var(--accent-soft);
+    border-color:var(--accent);
+  }
+  .copy-id.copied svg{display:none}
+  .copy-id.copied .copy-ok{display:inline}
+
+
+  /* 手机：加大点击区域 */
+  .ip-mask{
+    padding:3px 2px;
+    margin:-3px -2px;
+  }
+  @media (max-width:520px){
+    .copy-id{
+      width:32px;
+      height:32px;
+      margin-left:6px;
+    }
+    .copy-id svg{
+      width:15px;
+      height:15px;
+    }
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+
+  const meta = document.getElementById('meta');
+  const values = {};
+  for (const field of ['ip', 'ray', 'geo']) {
+    const item = document.getElementById('mi-' + field);
+    const element = document.getElementById('m-' + field);
+    const text = element.textContent.trim();
+    const value = /^::[A-Z_]+::$/.test(text) ? '' : text;
+    if (!value) item.style.display = 'none';
+    element.textContent = value;
+    values[field] = value;
+  }
+
+  const labels = {
+    en: { showIp: 'Show full IP', hideIp: 'Hide IP', copy: 'Copy Ray ID', copied: 'Copied' },
+    zh: { showIp: '显示完整 IP', hideIp: '隐藏 IP', copy: '复制 Ray ID', copied: '已复制' },
+    ja: { showIp: 'IP を表示', hideIp: 'IP を隠す', copy: 'Ray ID をコピー', copied: 'コピーしました' }
+  };
+  const lang = document.documentElement.lang.toLowerCase().slice(0, 2);
+  const t = labels[lang] || labels.en;
+
+  if (values.ip) {
+    const ip = document.getElementById('m-ip');
+    const full = values.ip;
+    let masked;
+    if (full.includes(':')) {
+      const prefix = full.split(':').slice(0, -2).join(':').replace(/:+$/, '');
+      masked = prefix ? prefix + ':xxxx:xxxx' : 'xxxx:xxxx';
+    } else {
+      const prefix = full.match(/^\d{1,3}\.\d{1,3}(?=\.\d{1,3}\.\d{1,3}$)/);
+      masked = prefix ? prefix[0] + '.xxx.xxx' : 'xxx.xxx.xxx.xxx';
+    }
+
+    let expanded = false;
+    function renderIp() {
+      ip.textContent = expanded ? full : masked;
+      ip.title = expanded ? t.hideIp : t.showIp;
+    }
+    function toggleIp() {
+      expanded = !expanded;
+      renderIp();
+    }
+
+    ip.classList.add('ip-mask');
+    ip.setAttribute('role', 'button');
+    ip.tabIndex = 0;
+    ip.addEventListener('click', toggleIp);
+    ip.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggleIp();
+      }
+    });
+    renderIp();
+  }
+
+  if (values.ray) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy-id';
+    button.setAttribute('aria-label', t.copy);
+    button.title = t.copy;
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<rect x="9" y="9" width="11" height="11" rx="2"></rect>' +
+      '<path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"></path>' +
+      '</svg><span class="copy-ok" aria-hidden="true">✓</span>';
+
+    function fallbackCopy() {
+      const input = document.createElement('textarea');
+      input.value = values.ray;
+      input.readOnly = true;
+      input.style.position = 'fixed';
+      input.style.top = '-1000px';
+      document.body.appendChild(input);
+      try {
+        input.select();
+        return document.execCommand('copy');
+      } catch (error) {
+        return false;
+      } finally {
+        input.remove();
+      }
+    }
+
+    let resetCopy;
+    button.addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(values.ray);
+      } catch (error) {
+        if (!fallbackCopy()) return;
+      }
+      button.classList.add('copied');
+      button.title = t.copied;
+      clearTimeout(resetCopy);
+      resetCopy = setTimeout(function () {
+        button.classList.remove('copied');
+        button.title = t.copy;
+      }, 1400);
+    });
+
+    document.getElementById('mi-ray').appendChild(button);
+  }
+
+  if (values.ip || values.ray || values.geo) meta.style.display = '';
+})();
+</script>
+<!-- END GENERATED FOOTER -->
+</body>
+</html>
