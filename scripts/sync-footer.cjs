@@ -12,7 +12,7 @@ const block = [
   '<style>',
   css,
   '</style>',
-  '<script>',
+  '<script data-cfasync="false">',
   script,
   '</script>',
   '<!-- END GENERATED FOOTER -->'

@@ -7,7 +7,7 @@ const { Script } = require('node:vm');
 
 const templates = version => join(__dirname, '..', version);
 const readPage = (name, version = 'v4') => readFileSync(join(templates(version), name + '.html'), 'utf8');
-const inlineScripts = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+const inlineScripts = html => [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
 
 test('templates keep their edge tokens and ship without a runtime fetch', () => {
   const challengeTokens = {
@@ -29,7 +29,12 @@ test('templates keep their edge tokens and ship without a runtime fetch', () => 
       const actual = html.match(/::(?:CF_WIDGET_BOX|CAPTCHA_BOX|IM_UNDER_ATTACK_BOX)::/g) || [];
       assert.deepEqual(actual, expected ? [expected] : [], path);
       if (expected) assert.ok(html.split('<body>')[1].includes(expected), path);
-      for (const [, source] of inlineScripts(html)) new Script(source, { filename: path });
+      const scripts = inlineScripts(html);
+      assert.ok(scripts.length > 0, path);
+      for (const [, attributes, source] of scripts) {
+        if (version === 'v5') assert.match(attributes, /\bdata-cfasync="false"/, path);
+        new Script(source, { filename: path });
+      }
     }
   }
 });
@@ -43,7 +48,7 @@ test('challenge pages show one set of prompts and one support link', () => {
     assert.match(javascript, /id="cf-spinner-redirecting"[^>]*style="display:none"/);
     for (const name of ['captcha', 'ip_challenge', 'managed']) {
       const html = readPage(name, version);
-      const markup = html.split('<body>')[1].split('<script>')[0];
+      const markup = html.split('<body>')[1].split(/<script\b/)[0];
       assert.doesNotMatch(markup, /data-i18n="desc"/, name);
       assert.equal([...markup.matchAll(/href="mailto:/g)].length, 1, name);
     }
@@ -54,7 +59,7 @@ test('v5 inlines the shared footer CSS and script in every template', () => {
   const css = readFileSync(join(__dirname, 'footer.css'), 'utf8').trim();
   for (const name of readdirSync(templates('v5')).filter(name => name.endsWith('.html'))) {
     const html = readFileSync(join(templates('v5'), name), 'utf8').replace(/\r\n/g, '\n');
-    const generated = html.match(/<!-- BEGIN GENERATED FOOTER -->\n<style>([\s\S]*?)<\/style>\n<script>/);
+    const generated = html.match(/<!-- BEGIN GENERATED FOOTER -->\n<style>([\s\S]*?)<\/style>\n<script data-cfasync="false">/);
     assert.equal(generated?.[1].trim(), css.replace(/\r\n/g, '\n'), name);
   }
   execFileSync(process.execPath, [join(__dirname, 'sync-footer.cjs'), '--check']);
@@ -124,7 +129,7 @@ test('5XX and 1XXX expose native details, and TLS errors show contact guidance',
     }
   }
 
-  const page = new Script(inlineScripts(readPage('500_errors', 'v5'))[1][1]);
+  const page = new Script(inlineScripts(readPage('500_errors', 'v5'))[1][2]);
   for (const [message, code, canRetry] of [
     ['Error code 524', '524', true],
     ['Error reference number: 525', '525', false],
